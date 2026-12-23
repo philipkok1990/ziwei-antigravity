@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-Hans" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>紫微斗数深度排盘与人生分析系统</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-seal" aria-hidden="true">紫微</span>
+      <div>
+        <h1>紫微斗数深度排盘与人生分析系统</h1>
+        <p class="subtitle">人生总览 · 十年大运 · 专题查询（财/房/婚/子/业/健）· 流年十二宫叠宫与大事雷达</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="verify.html" class="btn-ghost" style="text-decoration:none;" title="查看系统实时数据核验表">逻辑核验表</a>
+      <button type="button" id="theme-toggle" class="btn-ghost" title="切换深浅主题">玄夜模式</button>
+      <button type="button" id="export-people" class="btn-ghost" title="导出人物档案 JSON">导出档案</button>
+      <label class="btn-ghost import-label" title="导入人物档案 JSON">
+        导入档案
+        <input type="file" id="import-people" accept="application/json,.json" hidden>
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 人物资料与排盘输入栏 -->
+    <section class="card profile-bar" aria-labelledby="profile-title">
+      <div class="section-heading">
+        <div class="heading-left">
+          <h2 id="profile-title">人物资料与排盘</h2>
+          <span id="app-status" class="status-pill" aria-live="polite"></span>
+        </div>
+        <div class="calendar-switch" role="group" aria-label="历法选择">
+          <button type="button" class="cal-btn active" data-cal="solar">阳历排盘</button>
+          <button type="button" class="cal-btn" data-cal="lunar">农历排盘</button>
+        </div>
+      </div>
+
+      <form id="chart-form" class="profile-form">
+        <label class="field field-person">
+          <span>已保存人物</span>
+          <select id="person-select">
+            <option value="">选择人物或新增...</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>姓名</span>
+          <input id="person-name" name="name" autocomplete="name" placeholder="输入姓名">
+        </label>
+
+        <label class="field field-sm">
+          <span>性别</span>
+          <select id="person-gender" name="gender">
+            <option value="male">男</option>
+            <option value="female">女</option>
+          </select>
+        </label>
+
+        <label class="field" id="solar-date-field">
+          <span>出生日期（阳历）</span>
+          <input id="birth-date" name="date" type="date" required>
+        </label>
+
+        <div class="field-group" id="lunar-date-field" hidden>
+          <label class="field field-sm">
+            <span>农历年</span>
+            <input id="lunar-year" type="number" min="1900" max="2100" value="1990">
+          </label>
+          <label class="field field-xs">
+            <span>农历月</span>
+            <input id="lunar-month" type="number" min="1" max="12" value="3">
+          </label>
+          <label class="field field-xs">
+            <span>农历日</span>
+            <input id="lunar-day" type="number" min="1" max="30" value="29">
+          </label>
+          <label class="field field-check">
+            <input id="lunar-leap" type="checkbox">
+            <span>闰月</span>
+          </label>
+        </div>
+
+        <label class="field field-sm">
+          <span>出生时间</span>
+          <input id="birth-time" name="time" type="time" required>
+        </label>
+
+        <div class="form-actions">
+          <button class="btn-primary" type="submit">立即排盘</button>
+          <button class="btn-secondary" id="save-person" type="button">保存人物</button>
+          <button class="btn-danger-ghost" id="delete-person" type="button" hidden>删除</button>
+        </div>
+      </form>
+      <p class="hint">点击命盘任意宫位可联动三方四正；在「专题查询」中点击任意推荐年份，可一键跳入该年的「流年十二宫叠宫」查看换工、升职、买屋、结婚等 12 项人生大事。</p>
+    </section>
+
+    <!-- 主工作区：左侧命盘 + 右侧深度分析面板 -->
+    <section class="workspace" aria-label="排盘与命盘分析">
+      <!-- 命盘区 -->
+      <section class="card chart-panel">
+        <div class="section-heading">
+          <div class="heading-left">
+            <h2>紫微斗数命盘</h2>
+            <span id="chart-meta" class="muted">尚未排盘</span>
+          </div>
+          <div class="chart-toolbar">
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-minor-stars" checked>
+              <span>显示杂曜神煞</span>
+            </label>
+            <button type="button" id="focus-life-palace" class="btn-xs">回到命宫</button>
+          </div>
+        </div>
+
+        <div class="hua-legend" aria-label="图例说明">
+          <div class="legend-group">
+            <span><i class="mutagen mutagen-lu">禄</i>化禄</span>
+            <span><i class="mutagen mutagen-quan">权</i>化权</span>
+            <span><i class="mutagen mutagen-ke">科</i>化科</span>
+            <span><i class="mutagen mutagen-ji">忌</i>化忌</span>
+          </div>
+          <div class="legend-group">
+            <span class="swatch swatch-focus">本宫</span>
+            <span class="swatch swatch-trine">三方四正</span>
+            <span class="swatch swatch-laiyin">来因宫 / 大限</span>
+          </div>
+        </div>
+
+        <div id="chart" class="chart-empty">请输入或选择出生资料后点击「立即排盘」</div>
+      </section>
+
+      <!-- 分析区 -->
+      <section class="card explanation-panel">
+        <div class="section-heading">
+          <h2>深度命盘分析</h2>
+          <span id="active-palace-badge" class="badge-outline">未选宫位</span>
+        </div>
+
+        <nav class="analysis-tabs" role="tablist" aria-label="命盘分析分页">
+          <button type="button" class="tab-button active" data-tab="overview">人生总览与大运</button>
+          <button type="button" class="tab-button" data-tab="topics">专题查询</button>
+          <button type="button" class="tab-button" data-tab="fortune">流年与叠宫</button>
+          <button type="button" class="tab-button" data-tab="basic">宫位详解</button>
+          <button type="button" class="tab-button" data-tab="transforms">四化飞星</button>
+          <button type="button" class="tab-button" data-tab="palace-data">十二宫表</button>
+        </nav>
+
+        <!-- 1. 人生总览 + 十年大运 & 当前大运 -->
+        <div id="analysis-overview" class="tab-panel active"></div>
+
+        <!-- 2. 专题查询（财富/房地产/情人/老婆/孩子/事业/健康） -->
+        <div id="analysis-topics" class="tab-panel" hidden>
+          <div id="topic-pills" class="topic-pills" role="group" aria-label="专题选择"></div>
+          <div id="topic-result" class="topic-result"></div>
+        </div>
+
+        <!-- 3. 流年、月运、日运、时运 + 12 宫完整叠宫 + 12 项人性化大事 -->
+        <div id="analysis-fortune" class="tab-panel" hidden>
+          <div class="fortune-toolbar">
+            <div class="quick-years" id="fortune-quick-years">
+              <button type="button" class="btn-xs" data-quick-year="2025">看 2025 年</button>
+              <button type="button" class="btn-xs" data-quick-year="now">今年 (2026)</button>
+              <button type="button" class="btn-xs" data-quick-year="2027">看 2027 年</button>
+              <button type="button" class="btn-xs" data-quick-year="2028">看 2028 年</button>
+              <button type="button" class="btn-xs" data-quick-year="now-month">定位今年本月</button>
+            </div>
+          </div>
+          <div class="fortune-selects">
+            <label>大运<select id="fortune-decade"><option value="">选择大运</option></select></label>
+            <label>流年<select id="fortune-year" disabled><option value="">先选择大运</option></select></label>
+            <label>流月（选填）<select id="fortune-month" disabled><option value="">全年整年看</option></select></label>
+            <label>流日（选填）<select id="fortune-day" disabled><option value="">先选择流月</option></select></label>
+            <label>流时（选填）<select id="fortune-hour" disabled><option value="">先选择流日</option></select></label>
+          </div>
+          <div class="fortune-actions">
+            <button type="button" id="fortune-view" class="btn-primary">分析该年/月叠宫与大事</button>
+            <span id="fortune-summary" class="tab-summary">选到「流年」即可查看全年 12 宫叠宫与 12 项人生大事。</span>
+          </div>
+          <div id="fortune-result" class="fortune-result" hidden></div>
+        </div>
+
+        <!-- 4. 宫位详解 -->
+        <div id="analysis-basic" class="tab-panel" hidden></div>
+
+        <!-- 5. 四化飞星 -->
+        <div id="analysis-transforms" class="tab-panel" hidden>
+          <div class="transform-controls">
+            <label class="field-inline">查看宫位
+              <select id="transform-palace"></select>
+            </label>
+            <span id="transform-stem-hint" class="muted"></span>
+          </div>
+          <div id="transform-details" class="transform-details"></div>
+        </div>
+
+        <!-- 6. 十二宫表 -->
+        <div id="analysis-palace-data" class="tab-panel" hidden></div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="palace-modal" class="palace-modal">
+    <div class="modal-heading">
+      <h2 id="modal-title">宫位解说</h2>
+      <button type="button" id="modal-close" class="modal-close" aria-label="关闭">×</button>
+    </div>
+    <div id="modal-content" class="modal-content"></div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/iztro@2.7.1/dist/iztro-v2.7.1.min.js"></script>
+  <script defer src="js/dict.js"></script>
+  <script defer src="js/person.js"></script>
+  <script defer src="js/data/mainDesc.js"></script>
+  <script defer src="js/data/tenDesc.js"></script>
+  <script defer src="js/data/yearDesc.js"></script>
+  <script defer src="js/data/monthDesc.js"></script>
+  <script defer src="js/data/dayDesc.js"></script>
+  <script defer src="js/data/timeDesc.js"></script>
+  <script defer src="js/desc.js"></script>
+  <script defer src="js/ziwei.js"></script>
+  <script defer src="js/analysis.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

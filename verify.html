@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hans" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>紫微斗数系统逻辑核验表（实时动态数据）</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .audit-container { max-width: 1600px; margin: 0 auto; padding: 16px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+    .audit-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .audit-table-wrap { overflow-x: auto; }
+    .audit-table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--bg-elevated); }
+    .audit-table th, .audit-table td { border: 1px solid var(--border-strong); padding: 7px 8px; text-align: left; vertical-align: top; }
+    .audit-table th { background: var(--bg-subtle); font-weight: 700; white-space: nowrap; }
+    .audit-table tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.015); }
+    .audit-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; white-space: pre-wrap; word-break: break-all; }
+    .audit-badge { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 11px; background: var(--bg-subtle); margin: 1px 2px; }
+    .audit-badge.b-major { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .audit-badge.b-good { background: var(--teal-soft); color: var(--teal); font-weight: 600; }
+    .audit-badge.b-warn { background: var(--gold-soft); color: var(--gold); font-weight: 600; }
+    .audit-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-seal" aria-hidden="true">核验</span>
+      <div>
+        <h1>紫微斗数系统逻辑核验表</h1>
+        <p class="subtitle">所有表格数据均实时从本系统 JS 引擎（ZiweiDict / Ziwei / ZiweiDesc / ZiweiAnalysis）动态捞取，无任何 Hardcode</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="index.html" class="btn-primary" style="text-decoration:none;">← 返回主排盘系统</a>
+      <button type="button" id="theme-toggle" class="btn-ghost">玄夜模式</button>
+    </div>
+  </header>
+
+  <main class="audit-container">
+    <section class="card">
+      <div class="section-heading">
+        <h2>核验参数选择（切换人物或年份实时重算所有表）</h2>
+        <span id="verify-status" class="status-pill"></span>
+      </div>
+      <form id="verify-form" class="audit-controls">
+        <label class="field field-person">
+          <span>已保存人物</span>
+          <select id="v-person"></select>
+        </label>
+        <label class="field">
+          <span>姓名</span>
+          <input id="v-name" type="text" placeholder="姓名">
+        </label>
+        <label class="field field-sm">
+          <span>性别</span>
+          <select id="v-gender">
+            <option value="male">男</option>
+            <option value="female">女</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>阳历生日</span>
+          <input id="v-date" type="date" required>
+        </label>
+        <label class="field field-sm">
+          <span>出生时间</span>
+          <input id="v-time" type="time" required>
+        </label>
+        <label class="field field-sm">
+          <span>核验流年年份</span>
+          <input id="v-year" type="number" min="1950" max="2090" value="2027">
+        </label>
+        <button type="submit" class="btn-primary">重新捞取数据</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-heading"><h2>表一、当前命盘基本参数（来源：Ziwei.createChart）</h2></div>
+      <div class="audit-table-wrap"><table class="audit-table" id="tbl-summary"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="section-heading"><h2>表二、十二宫完整数据：天干地支 ＋ 宫位 ＋ 星曜庙旺 ＋ 三方四正 ＋ 夹宫 ＋ 四化飞星（来源：chart.palaces & ZiweiDesc）</h2></div>
+      <div class="audit-table-wrap"><table class="audit-table" id="tbl-palaces"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="section-heading"><h2 id="title-overlay">表三、流年十二宫叠宫与四化飞冲核验表（来源：ZiweiAnalysis.analyzeYearFull）</h2></div>
+      <div class="audit-table-wrap"><table class="audit-table" id="tbl-overlay"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="section-heading"><h2>表四、系统字典：十天干四化表（来源：ZiweiDict.transformations）</h2></div>
+      <div class="audit-table-wrap"><table class="audit-table" id="tbl-stems"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="section-heading"><h2>表五、系统字典：十二地支、对宫（六冲）、三合与时辰表（来源：ZiweiDict.branches）</h2></div>
+      <div class="audit-table-wrap"><table class="audit-table" id="tbl-branches"></table></div>
+    </section>
+
+    <section class="card">
+      <div class="section-heading"><h2>表六、系统已加载的全部规则引擎清单（来源：window.ZiweiDescData）</h2></div>
+      <div class="audit-table-wrap"><table class="audit-table" id="tbl-rules"></table></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/iztro@2.7.1/dist/iztro-v2.7.1.min.js"></script>
+  <script defer src="js/dict.js"></script>
+  <script defer src="js/person.js"></script>
+  <script defer src="js/data/mainDesc.js"></script>
+  <script defer src="js/data/tenDesc.js"></script>
+  <script defer src="js/data/yearDesc.js"></script>
+  <script defer src="js/data/monthDesc.js"></script>
+  <script defer src="js/data/dayDesc.js"></script>
+  <script defer src="js/data/timeDesc.js"></script>
+  <script defer src="js/desc.js"></script>
+  <script defer src="js/ziwei.js"></script>
+  <script defer src="js/analysis.js"></script>
+  <script defer src="js/verify.js"></script>
+</body>
+</html>

@@ -8,7 +8,8 @@ window.PersonStore = (() => {
     { id: 'lktan', name: 'LK Tan', solarDate: '1979-05-20', time: '21:59', gender: 'male', remark: '1979年己未年四月廿五亥时' },
     { id: 'moseswong', name: 'Moses Wong', solarDate: '2010-12-05', time: '01:38', gender: 'male', remark: '2010年庚寅年十月三十丑时' },
     { id: 'lishuyi', name: '李淑仪', solarDate: '1984-07-20', time: '10:45', gender: 'female', remark: '1984年甲子年六月廿二巳时' },
-    { id: 'guofulong', name: '郭福龙', solarDate: '1990-04-24', time: '12:25', gender: 'male', remark: '1990年庚午年三月廿九午时' }
+    { id: 'guofulong', name: '郭福龙', solarDate: '1990-04-24', time: '12:25', gender: 'male', remark: '1990年庚午年三月廿九午时' },
+    { id: 'austinchin', name: 'Austin Chin', solarDate: '2008-08-31', time: '15:00', gender: 'male', remark: '2008年戊子年八月初一申时' }
   ];
 
   function normalizeGender(g) {

@@ -142,7 +142,8 @@
         </div>
 
         <nav class="analysis-tabs" role="tablist" aria-label="命盘分析分页">
-          <button type="button" class="tab-button active" data-tab="overview">人生总览与大运</button>
+          <button type="button" class="tab-button active" data-tab="consult">师父解盘与问答</button>
+          <button type="button" class="tab-button" data-tab="overview">人生总览与大运</button>
           <button type="button" class="tab-button" data-tab="topics">专题查询</button>
           <button type="button" class="tab-button" data-tab="fortune">流年与叠宫</button>
           <button type="button" class="tab-button" data-tab="basic">宫位详解</button>
@@ -150,8 +151,28 @@
           <button type="button" class="tab-button" data-tab="palace-data">十二宫表</button>
         </nav>
 
+        <!-- 0. 师父三步解盘 ＋ 离线顾客高频问答 -->
+        <div id="analysis-consult" class="tab-panel active">
+          <div class="consult-bar">
+            <label class="field-inline">解盘年份
+              <input type="number" id="consult-year" min="1950" max="2090" value="2026" style="width:86px;">
+            </label>
+            <div class="quick-years" id="consult-quick-years">
+              <button type="button" class="btn-xs" data-cyear="2025">2025</button>
+              <button type="button" class="btn-xs" data-cyear="2026">2026</button>
+              <button type="button" class="btn-xs" data-cyear="2027">2027</button>
+              <button type="button" class="btn-xs" data-cyear="2028">2028</button>
+            </div>
+            <div class="consult-mode-switch" id="consult-mode-switch">
+              <button type="button" class="btn-xs active" data-cmode="flow">三步看盘法</button>
+              <button type="button" class="btn-xs" data-cmode="qa">顾客高频问答</button>
+            </div>
+          </div>
+          <div id="consult-content"></div>
+        </div>
+
         <!-- 1. 人生总览 + 十年大运 & 当前大运 -->
-        <div id="analysis-overview" class="tab-panel active"></div>
+        <div id="analysis-overview" class="tab-panel" hidden></div>
 
         <!-- 2. 专题查询（财富/房地产/情人/老婆/孩子/事业/健康） -->
         <div id="analysis-topics" class="tab-panel" hidden>
@@ -212,7 +233,7 @@
     <div id="modal-content" class="modal-content"></div>
   </dialog>
 
-  <script src="https://cdn.jsdelivr.net/npm/iztro@2.7.1/dist/iztro-v2.7.1.min.js"></script>
+  <script src="js/vendor/iztro-v2.7.1.min.js"></script>
   <script defer src="js/dict.js"></script>
   <script defer src="js/person.js"></script>
   <script defer src="js/data/mainDesc.js"></script>
@@ -224,6 +245,7 @@
   <script defer src="js/desc.js"></script>
   <script defer src="js/ziwei.js"></script>
   <script defer src="js/analysis.js"></script>
+  <script defer src="js/consult.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

@@ -3,22 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>紫微斗数系统逻辑核验表（实时动态数据）</title>
+  <title>紫微斗数三盘详细核验表（本命 ＋ 大运 ＋ 流年）</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .audit-container { max-width: 1600px; margin: 0 auto; padding: 16px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
-    .audit-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .audit-container { max-width: 1760px; margin: 0 auto; padding: 16px 18px 48px; display: flex; flex-direction: column; gap: 18px; }
+    .audit-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+    .quick-year-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
     .audit-table-wrap { overflow-x: auto; }
     .audit-table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--bg-elevated); }
-    .audit-table th, .audit-table td { border: 1px solid var(--border-strong); padding: 7px 8px; text-align: left; vertical-align: top; }
-    .audit-table th { background: var(--bg-subtle); font-weight: 700; white-space: nowrap; }
-    .audit-table tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.015); }
+    .audit-table th, .audit-table td { border: 1px solid var(--border-strong); padding: 7px 8px; text-align: left; vertical-align: top; line-height: 1.48; }
+    .audit-table th { background: var(--bg-subtle); font-weight: 700; white-space: nowrap; position: sticky; top: 0; }
+    .audit-table tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.018); }
+    .audit-table tbody tr.row-year-ming { background: var(--accent-soft); }
     .audit-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; white-space: pre-wrap; word-break: break-all; }
-    .audit-badge { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 11px; background: var(--bg-subtle); margin: 1px 2px; }
+    .audit-badge { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 11px; background: var(--bg-subtle); margin: 1px 2px 1px 0; }
     .audit-badge.b-major { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
     .audit-badge.b-good { background: var(--teal-soft); color: var(--teal); font-weight: 600; }
     .audit-badge.b-warn { background: var(--gold-soft); color: var(--gold); font-weight: 600; }
-    .audit-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+    .audit-badge.b-ji { background: #c0392b; color: #fff; font-weight: 700; }
+    .audit-badge.b-lu { background: #2d8a4e; color: #fff; font-weight: 700; }
+    .audit-badge.b-quan { background: #c46a14; color: #fff; font-weight: 700; }
+    .audit-badge.b-ke { background: #2b6cb0; color: #fff; font-weight: 700; }
+    .cell-block { margin-bottom: 4px; }
+    .cell-block:last-child { margin-bottom: 0; }
+    .yr-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   </style>
 </head>
 <body>
@@ -26,12 +34,12 @@
     <div class="brand">
       <span class="brand-seal" aria-hidden="true">核验</span>
       <div>
-        <h1>紫微斗数系统逻辑核验表</h1>
-        <p class="subtitle">所有表格数据均实时从本系统 JS 引擎（ZiweiDict / Ziwei / ZiweiDesc / ZiweiAnalysis）动态捞取，无任何 Hardcode</p>
+        <h1>紫微斗数三盘详细核验表（本命 ＋ 大运 ＋ 流年）</h1>
+        <p class="subtitle">100% 离线从本系统 JS 引擎实时动态捞取 · 零 Hardcode · 供命理师逐项对照验证逻辑</p>
       </div>
     </div>
     <div class="header-actions">
-      <a href="index.html" class="btn-primary" style="text-decoration:none;">← 返回主排盘系统</a>
+      <a href="index.html" class="btn-primary" style="text-decoration:none;">← 返回主排盘与接单系统</a>
       <button type="button" id="theme-toggle" class="btn-ghost">玄夜模式</button>
     </div>
   </header>
@@ -39,7 +47,7 @@
   <main class="audit-container">
     <section class="card">
       <div class="section-heading">
-        <h2>核验参数选择（切换人物或年份实时重算所有表）</h2>
+        <h2>核验人物、流年年份与对比维度选择</h2>
         <span id="verify-status" class="status-pill"></span>
       </div>
       <form id="verify-form" class="audit-controls">
@@ -67,26 +75,57 @@
           <input id="v-time" type="time" required>
         </label>
         <label class="field field-sm">
-          <span>核验流年年份</span>
+          <span>流年年份</span>
           <input id="v-year" type="number" min="1950" max="2090" value="2027">
         </label>
-        <button type="submit" class="btn-primary">重新捞取数据</button>
+        <label class="field field-sm">
+          <span>流月（选填）</span>
+          <select id="v-month">
+            <option value="">全年整年</option>
+            <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+            <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+            <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+            <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>十二宫排列方式</span>
+          <select id="v-sort">
+            <option value="yearly">按流年十二宫（年命→年父）</option>
+            <option value="natal">按本命十二宫（命宫→父母）</option>
+            <option value="branch">按十二地支环（巳→辰）</option>
+          </select>
+        </label>
+        <button type="submit" class="btn-primary">实时重算核验表</button>
       </form>
+      <div class="quick-year-row" id="v-quick-years">
+        <span class="muted">快捷切换对比年份：</span>
+        <button type="button" class="btn-xs yr-btn" data-year="2024">2024</button>
+        <button type="button" class="btn-xs yr-btn" data-year="2025">2025</button>
+        <button type="button" class="btn-xs yr-btn" data-year="2026">2026</button>
+        <button type="button" class="btn-xs yr-btn active" data-year="2027">2027</button>
+        <button type="button" class="btn-xs yr-btn" data-year="2028">2028</button>
+        <button type="button" class="btn-xs yr-btn" data-year="2029">2029</button>
+        <button type="button" class="btn-xs yr-btn" data-year="2030">2030</button>
+      </div>
     </section>
 
     <section class="card">
-      <div class="section-heading"><h2>表一、当前命盘基本参数（来源：Ziwei.createChart）</h2></div>
-      <div class="audit-table-wrap"><table class="audit-table" id="tbl-summary"></table></div>
+      <div class="section-heading"><h2 id="title-3layer">表一、三盘核心参数并列对比（本命盘 vs 当前大运盘 vs 流年盘）</h2></div>
+      <div class="audit-table-wrap"><table class="audit-table" id="tbl-3layer"></table></div>
     </section>
 
     <section class="card">
-      <div class="section-heading"><h2>表二、十二宫完整数据：天干地支 ＋ 宫位 ＋ 星曜庙旺 ＋ 三方四正 ＋ 夹宫 ＋ 四化飞星（来源：chart.palaces & ZiweiDesc）</h2></div>
+      <div class="section-heading">
+        <h2 id="title-palaces">表二、本命 ＋ 大运 ＋ 流年 十二宫超详细对照表（天干地支 / 星曜庙旺分 / 三方四正 / 夹宫 / 四化全向）</h2>
+        <span class="muted">浅红底色行 = 当年「年命（流年命宫）」核心所在</span>
+      </div>
       <div class="audit-table-wrap"><table class="audit-table" id="tbl-palaces"></table></div>
     </section>
 
     <section class="card">
-      <div class="section-heading"><h2 id="title-overlay">表三、流年十二宫叠宫与四化飞冲核验表（来源：ZiweiAnalysis.analyzeYearFull）</h2></div>
-      <div class="audit-table-wrap"><table class="audit-table" id="tbl-overlay"></table></div>
+      <div class="section-heading"><h2 id="title-qa">表三、顾客 9 大高频问题离线推演核验表（来源：ZiweiConsult.answerQuestion）</h2></div>
+      <div class="audit-table-wrap"><table class="audit-table" id="tbl-qa"></table></div>
     </section>
 
     <section class="card">
@@ -95,7 +134,7 @@
     </section>
 
     <section class="card">
-      <div class="section-heading"><h2>表五、系统字典：十二地支、对宫（六冲）、三合与时辰表（来源：ZiweiDict.branches）</h2></div>
+      <div class="section-heading"><h2>表五、系统字典：十二地支、六冲、三合、六合与时辰表（来源：ZiweiDict.branches）</h2></div>
       <div class="audit-table-wrap"><table class="audit-table" id="tbl-branches"></table></div>
     </section>
 
@@ -105,7 +144,7 @@
     </section>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/iztro@2.7.1/dist/iztro-v2.7.1.min.js"></script>
+  <script src="js/vendor/iztro-v2.7.1.min.js"></script>
   <script defer src="js/dict.js"></script>
   <script defer src="js/person.js"></script>
   <script defer src="js/data/mainDesc.js"></script>
@@ -117,6 +156,7 @@
   <script defer src="js/desc.js"></script>
   <script defer src="js/ziwei.js"></script>
   <script defer src="js/analysis.js"></script>
+  <script defer src="js/consult.js"></script>
   <script defer src="js/verify.js"></script>
 </body>
 </html>

@@ -10,6 +10,8 @@
   let decadeBranch = '';
   let calendarType = 'solar';
   let activeTopic = 'wealth';
+  let consultMode = 'flow';
+  let activeQuestionId = 'job-change';
 
   function setStatus(msg, duration = 3000) {
     const el = $('app-status');
@@ -153,6 +155,182 @@
       renderTransforms(index);
     }
     if (switchToBasic) activateTab('basic');
+  }
+
+  /* =========================================================
+   * TAB 0: 师父三步解盘 ＋ 离线顾客高频问答
+   * ========================================================= */
+  function renderConsult() {
+    const root = $('consult-content');
+    if (!root || !currentChart) return;
+    root.innerHTML = '';
+
+    const year = Number($('consult-year')?.value) || new Date().getFullYear();
+
+    if (consultMode === 'qa') {
+      const qaGrid = document.createElement('div');
+      qaGrid.className = 'qa-grid';
+      ZiweiConsult.QUESTIONS.forEach(q => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `topic-pill ${q.id === activeQuestionId ? 'active' : ''}`;
+        btn.textContent = `${q.icon} ${q.title}`;
+        btn.addEventListener('click', () => {
+          activeQuestionId = q.id;
+          renderConsult();
+        });
+        qaGrid.append(btn);
+      });
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `topic-pill ${activeQuestionId === '__all__' ? 'active' : ''}`;
+      allBtn.textContent = '📋 全部 9 题一次展开';
+      allBtn.addEventListener('click', () => {
+        activeQuestionId = '__all__';
+        renderConsult();
+      });
+      qaGrid.append(allBtn);
+      root.append(qaGrid);
+
+      const list = activeQuestionId === '__all__' ? ZiweiConsult.QUESTIONS : ZiweiConsult.QUESTIONS.filter(q => q.id === activeQuestionId);
+      list.forEach(q => {
+        const ans = ZiweiConsult.answerQuestion(currentChart, q.id, year);
+        const box = document.createElement('div');
+        box.className = 'qa-answer-box';
+        box.innerHTML = `
+          <h4>${q.icon} ${escapeHtml(q.title)}（${year} 年参考）</h4>
+          <p><strong>核心意见：</strong>${escapeHtml(ans.verdict)}</p>
+          <p>${escapeHtml(ans.advice)}</p>
+          <ul class="qa-reasons">${ans.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
+        `;
+        root.append(box);
+      });
+      return;
+    }
+
+    // 三步看盘法
+    const flow = ZiweiConsult.buildMasterFlow(currentChart, year);
+
+    // 第三步（流年焦点）放在最容易切换核对的位置，还是按 1->2->3 顺序展示？按用户习惯严格 1 -> 2 -> 3！
+    // 第一步：总盘 12 宫逐宫人物解说
+    const s1 = document.createElement('div');
+    s1.className = 'step-box';
+    s1.innerHTML = `
+      <div class="step-box-head">
+        <h3>第一步：看完总盘 — 十二宫逐宫人物解说（点击任意宫位联动左侧命盘）</h3>
+        <span class="muted">本命四柱：${escapeHtml(currentChart.pillars)} · ${escapeHtml(currentChart.bureau)}</span>
+      </div>
+    `;
+    const g1 = document.createElement('div');
+    g1.className = 'natal12-grid';
+    flow.step1_natal12.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'natal12-item';
+      const tags = [item.isBody ? '<span class="tag-body">身</span>' : '', item.isLaiyin ? '<span class="tag-laiyin">来因</span>' : ''].join(' ');
+      card.innerHTML = `
+        <div><strong>${escapeHtml(item.name)}（${escapeHtml(item.stemBranch)}）</strong> ${tags}</div>
+        <div class="muted" style="margin:2px 0;">主星：${escapeHtml(item.majorStr)}</div>
+        <div class="muted" style="margin-bottom:4px;">三方四正：${escapeHtml(item.trineText)}</div>
+        <div>${escapeHtml(item.spoken)}</div>
+      `;
+      card.addEventListener('click', () => {
+        const idx = currentChart.palaces.findIndex(p => p.branch === item.palace.branch);
+        if (idx >= 0) selectPalaceByIndex(idx);
+      });
+      g1.append(card);
+    });
+    s1.append(g1);
+    root.append(s1);
+
+    // 第二步：大运五大方向（事业、健康、房地产、爱情、孩子）
+    const s2 = document.createElement('div');
+    s2.className = 'step-box';
+    s2.innerHTML = `
+      <div class="step-box-head">
+        <h3>第二步：看大运方向 — ${escapeHtml(flow.decadeMeta.ageRange)} 大运（走本命「${escapeHtml(flow.decadeMeta.palaceName)} ${escapeHtml(flow.decadeMeta.stemBranch)}」）</h3>
+        <span class="muted">大限四化：${escapeHtml(flow.decadeMeta.fourHua)}</span>
+      </div>
+    `;
+    const g2 = document.createElement('div');
+    g2.className = 'overview-grid';
+    flow.step2_decade5.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'overview-card';
+      card.innerHTML = `
+        <h4>${item.icon} 大运${escapeHtml(item.key)} · ${escapeHtml(item.palaceLabel)}</h4>
+        <p class="muted" style="margin-bottom:4px;">主星：${escapeHtml(item.stars)} ｜ 辅煞：${escapeHtml(item.aux)} ｜ 四化：${escapeHtml(item.fourHua)}</p>
+        <p>${escapeHtml(item.reading)}</p>
+      `;
+      g2.append(card);
+    });
+    s2.append(g2);
+    root.append(s2);
+
+    // 第三步：看年运（以「年命」为核心：换工原因、结婚与怀孕、买屋与买车、必留意事项）
+    const ym = flow.yearMeta;
+    const f3 = flow.step3_yearlyFocus;
+    const s3 = document.createElement('div');
+    s3.className = 'step-box';
+    s3.innerHTML = `
+      <div class="step-box-head">
+        <h3>第三步：看 ${year} 年流年（虚岁 ${flow.virtualAge} 岁）— 以「年命 ${escapeHtml(ym.stemBranch)}（叠本命${escapeHtml(ym.yrMingPalace)} / 大限${escapeHtml(ym.yrMingDecade)}）」为核心</h3>
+        <span class="pill-current">流年四化：${escapeHtml(ym.fourHua)}</span>
+      </div>
+      <div class="narrative-list">
+        <div class="narrative-card">
+          <div class="narrative-head">
+            <strong>🔄 换工迹象与原因拆解：${escapeHtml(f3.jobChange.verdict)}</strong>
+            <span class="muted">办公室问题 / 更想发挥 / 升职加薪</span>
+          </div>
+          <p>${escapeHtml(f3.jobChange.advice)}</p>
+          <ul class="qa-reasons">
+            ${
+              f3.jobChange.reasons.length
+                ? f3.jobChange.reasons.map(r => `<li><strong>【${escapeHtml(r.type)} · ${escapeHtml(r.signal)}】</strong>${escapeHtml(r.detail)}</li>`).join('')
+                : '<li>今年年命与流官无明显冲动，职场以稳中求进为主。</li>'
+            }
+          </ul>
+        </div>
+
+        <div class="narrative-card">
+          <div class="narrative-head">
+            <strong>💍 结婚意向 ＋ 同步怀孕迹象</strong>
+            <span class="muted">流夫＋流子＋红鸾天喜合看</span>
+          </div>
+          <p><strong>结婚：</strong>${escapeHtml(f3.marriageBaby.marryVerdict)}</p>
+          <p><strong>怀孕/添丁：</strong>${escapeHtml(f3.marriageBaby.babyVerdict)}</p>
+          <ul class="qa-reasons">
+            ${[...f3.marriageBaby.marryReasons.map(x => `【婚】${x}`), ...f3.marriageBaby.babyReasons.map(x => `【孕】${x}`)].map(x => `<li>${escapeHtml(x)}</li>`).join('') || '<li>今年夫妻与子女宫整体平稳。</li>'}
+          </ul>
+        </div>
+
+        <div class="narrative-card">
+          <div class="narrative-head">
+            <strong>🏠 买屋子与买车评估</strong>
+            <span class="muted">流田(房) ＋ 流迁(车) ＋ 流父(合约)</span>
+          </div>
+          <p><strong>买屋子：</strong>${escapeHtml(f3.houseCar.houseVerdict)}（${escapeHtml(f3.houseCar.houseNotes.join('；'))}）</p>
+          <p><strong>买车：</strong>${escapeHtml(f3.houseCar.carVerdict)}（${escapeHtml(f3.houseCar.carNotes.join('；'))}）</p>
+        </div>
+
+        <div class="narrative-card">
+          <div class="narrative-head">
+            <strong>⚠️ ${year} 年最该留意的事项</strong>
+            <span class="muted">${ym.isFanYin ? '⚠ 反吟冲小限' : ym.isFuYin ? '同途伏吟' : '年命重点提醒'}</span>
+          </div>
+          <p>${escapeHtml(f3.watchout.advice)}</p>
+          <ul class="qa-reasons">${f3.watchout.reasons.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
+        </div>
+      </div>
+    `;
+
+    const detailBtn = document.createElement('button');
+    detailBtn.type = 'button';
+    detailBtn.className = 'btn-secondary';
+    detailBtn.textContent = `查看 ${year} 年 1–12 月逐月详批与完整 12 宫叠宫 →`;
+    detailBtn.addEventListener('click', () => jumpToYear(year));
+    s3.append(detailBtn);
+    root.append(s3);
   }
 
   /* =========================================================
@@ -1134,6 +1312,7 @@
     `;
     chartEl.append(center);
 
+    renderConsult();
     renderOverview();
     renderTopicPills();
     renderTopicResult();
@@ -1225,6 +1404,28 @@
     else if (mode === 'now-month') jumpToYear(now.getFullYear(), now.getMonth() + 1);
     else jumpToYear(Number(mode));
   });
+
+  if ($('consult-year')) {
+    $('consult-year').value = String(new Date().getFullYear());
+    $('consult-year').addEventListener('change', () => renderConsult());
+  }
+  if ($('consult-quick-years')) {
+    $('consult-quick-years').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-cyear]');
+      if (!btn) return;
+      $('consult-year').value = btn.dataset.cyear;
+      renderConsult();
+    });
+  }
+  if ($('consult-mode-switch')) {
+    $('consult-mode-switch').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-cmode]');
+      if (!btn) return;
+      consultMode = btn.dataset.cmode;
+      $('consult-mode-switch').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      renderConsult();
+    });
+  }
 
   $('person-select').addEventListener('change', e => {
     const person = PersonStore.all().find(x => x.id === e.target.value);
